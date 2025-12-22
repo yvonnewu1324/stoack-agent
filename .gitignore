@@ -1,0 +1,29 @@
+# Environment variables
+.env
+
+# Application data
+applications.json
+*.txt
+followup_*.txt
+
+# Email files
+emails/
+*.eml
+
+# Deno
+.deno/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+

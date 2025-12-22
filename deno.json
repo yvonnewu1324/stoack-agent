@@ -1,0 +1,11 @@
+{
+  "tasks": {
+    "dev": "deno run --env -A --watch main.ts",
+    "start": "deno run --env -A main.ts"
+  },
+  "imports": {
+    "@corespeed/zypher": "jsr:@corespeed/zypher@^0.2.1",
+    "@std/dotenv": "jsr:@std/dotenv@^0.225.5",
+    "zod": "npm:zod@3.25.76"
+  }
+}

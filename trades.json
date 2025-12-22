@@ -1,0 +1,24 @@
+{
+  "trades": [
+    {
+      "id": "ab34448e-8338-4397-85c3-eef52da8aa86",
+      "ticker": "NVDA",
+      "action": "buy",
+      "quantity": 3,
+      "pricePerShare": 183.36,
+      "totalValue": 550.08,
+      "timestamp": "2025-12-22T20:33:10.832Z",
+      "notes": "Initial NVIDIA position - AI infrastructure play"
+    },
+    {
+      "id": "d6cb3c50-50c6-4a72-9f66-dc85e8d61e24",
+      "ticker": "NVDA",
+      "action": "sell",
+      "quantity": 2,
+      "pricePerShare": 183.36,
+      "totalValue": 366.72,
+      "timestamp": "2025-12-22T20:37:04.791Z",
+      "notes": "Partial profit-taking from initial position"
+    }
+  ]
+}
