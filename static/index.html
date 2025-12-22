@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0a0e14;
+      --bg-secondary: #0f1419;
+      --bg-card: #141a22;
+      --bg-elevated: #1a222d;
+      --border: #1e2832;
+      --text-primary: #e6e6e6;
+      --text-secondary: #8b949e;
+      --text-muted: #555d66;
+      --accent: #00d4aa;
+      --accent-dim: #00d4aa33;
+      --green: #3fb950;
+      --green-dim: #3fb95022;
+      --red: #f85149;
+      --red-dim: #f8514922;
+      --yellow: #d29922;
+      --blue: #58a6ff;
+      --purple: #bc8cff;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* Gradient mesh background */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: 
+        radial-gradient(ellipse 80% 50% at 20% 0%, var(--accent-dim) 0%, transparent 50%),
+        radial-gradient(ellipse 60% 40% at 80% 100%, #58a6ff15 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 32px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, var(--accent), var(--blue));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .logo h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .logo span {
+      color: var(--accent);
+    }
+
+    .header-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    /* Market Sentiment Bar */
+    .market-bar {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .index-chip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 20px;
+      min-width: fit-content;
+      transition: all 0.2s;
+    }
+
+    .index-chip:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .index-name {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .index-price {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .index-change {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-weight: 500;
+    }
+
+    .index-change.positive {
+      background: var(--green-dim);
+      color: var(--green);
+    }
+
+    .index-change.negative {
+      background: var(--red-dim);
+      color: var(--red);
+    }
+
+    /* Main Grid - 3 column layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr 480px;
+      gap: 24px;
+      height: calc(100vh - 180px);
+      min-height: 500px;
+    }
+
+    .left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      overflow-y: auto;
+    }
+
+    .center-column {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      overflow-y: auto;
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    @media (max-width: 1400px) {
+      .main-grid {
+        grid-template-columns: 1fr 1fr;
+        height: auto;
+      }
+      .right-column {
+        grid-column: span 2;
+        height: 500px;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .right-column {
+        grid-column: span 1;
+      }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .card-title-icon {
+      font-size: 18px;
+    }
+
+    .card-body {
+      padding: 20px 24px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-secondary);
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .tab {
+      padding: 8px 16px;
+      border: none;
+      background: none;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .tab:hover {
+      color: var(--text-primary);
+    }
+
+    .tab.active {
+      background: var(--bg-elevated);
+      color: var(--accent);
+    }
+
+    /* Portfolio Section */
+    .portfolio-grid {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .holding-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 24px;
+      align-items: center;
+      padding: 16px 20px;
+      background: var(--bg-secondary);
+      border-radius: 12px;
+      transition: all 0.2s;
+    }
+
+    .holding-row:hover {
+      background: var(--bg-elevated);
+    }
+
+    .holding-ticker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .holding-shares {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .holding-avg {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .holding-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    /* Trade Form */
+    .trade-form {
+      display: grid;
+      gap: 16px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group.full {
+      grid-column: span 2;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input, select {
+      padding: 12px 16px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      transition: all 0.2s;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .action-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .action-btn {
+      padding: 12px;
+      border: 2px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .action-btn:hover {
+      border-color: var(--text-muted);
+    }
+
+    .action-btn.buy.active {
+      border-color: var(--green);
+      background: var(--green-dim);
+      color: var(--green);
+    }
+
+    .action-btn.sell.active {
+      border-color: var(--red);
+      background: var(--red-dim);
+      color: var(--red);
+    }
+
+    .submit-btn {
+      padding: 14px;
+      background: linear-gradient(135deg, var(--accent), #00b894);
+      border: none;
+      border-radius: 10px;
+      color: var(--bg-primary);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .submit-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px var(--accent-dim);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Trades List */
+    .trades-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .trade-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      gap: 16px;
+      align-items: center;
+      padding: 14px 16px;
+      background: var(--bg-secondary);
+      border-radius: 10px;
+      transition: all 0.2s;
+    }
+
+    .trade-item:hover {
+      background: var(--bg-elevated);
+    }
+
+    .trade-action {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .trade-action.buy {
+      background: var(--green-dim);
+      color: var(--green);
+    }
+
+    .trade-action.sell {
+      background: var(--red-dim);
+      color: var(--red);
+    }
+
+    .trade-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .trade-ticker {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .trade-details {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .trade-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .trade-date {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+      transition: all 0.2s;
+      font-size: 14px;
+    }
+
+    .delete-btn:hover {
+      background: var(--red-dim);
+      color: var(--red);
+    }
+
+    /* Research Section */
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .search-box input {
+      flex: 1;
+    }
+
+    .search-btn {
+      padding: 12px 24px;
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      color: var(--bg-primary);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .search-btn:hover {
+      background: #00e6b8;
+    }
+
+    .research-result {
+      display: none;
+    }
+
+    .research-result.active {
+      display: block;
+    }
+
+    .company-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .company-name {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .company-industry {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .company-price {
+      text-align: right;
+    }
+
+    .price-current {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .price-change {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .price-change.positive { color: var(--green); }
+    .price-change.negative { color: var(--red); }
+
+    .sentiment-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .sentiment-badge.bullish {
+      background: var(--green-dim);
+      color: var(--green);
+    }
+
+    .sentiment-badge.bearish {
+      background: var(--red-dim);
+      color: var(--red);
+    }
+
+    .sentiment-badge.neutral {
+      background: var(--bg-elevated);
+      color: var(--yellow);
+    }
+
+    .rec-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .rec-item {
+      text-align: center;
+      padding: 12px 8px;
+      background: var(--bg-secondary);
+      border-radius: 8px;
+    }
+
+    .rec-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .rec-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .rec-item.strong-buy .rec-value { color: var(--green); }
+    .rec-item.buy .rec-value { color: #7ee787; }
+    .rec-item.hold .rec-value { color: var(--yellow); }
+    .rec-item.sell .rec-value { color: #ffa198; }
+    .rec-item.strong-sell .rec-value { color: var(--red); }
+
+    /* News Section */
+    .news-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .news-item {
+      padding: 16px;
+      background: var(--bg-secondary);
+      border-radius: 12px;
+      transition: all 0.2s;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+
+    .news-item:hover {
+      background: var(--bg-elevated);
+      transform: translateX(4px);
+    }
+
+    .news-headline {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .news-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .news-source {
+      color: var(--accent);
+    }
+
+    /* Empty States */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-secondary);
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+      opacity: 0.5;
+    }
+
+    .empty-state p {
+      font-size: 14px;
+    }
+
+    /* Loading */
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-secondary);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 14px 20px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 1000;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast.success {
+      border-color: var(--green);
+    }
+
+    .toast.error {
+      border-color: var(--red);
+    }
+
+    /* Chat Interface */
+    .chat-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chat-reset-btn {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 8px 12px;
+      border-radius: 8px;
+      transition: all 0.2s;
+      font-size: 12px;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chat-reset-btn:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--accent);
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .chat-message {
+      display: flex;
+      gap: 12px;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .chat-message.user {
+      flex-direction: row-reverse;
+    }
+
+    .chat-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .chat-message.user .chat-avatar {
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+    }
+
+    .chat-message.assistant .chat-avatar {
+      background: linear-gradient(135deg, var(--accent), #00b894);
+    }
+
+    .chat-bubble {
+      max-width: 85%;
+      padding: 14px 18px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.6;
+      word-wrap: break-word;
+    }
+
+    .chat-message.user .chat-bubble {
+      background: var(--blue);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .chat-message.assistant .chat-bubble {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border-bottom-left-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .chat-bubble strong {
+      color: var(--accent);
+    }
+
+    .chat-bubble code {
+      background: var(--bg-elevated);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .chat-bubble pre {
+      background: var(--bg-elevated);
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 12px;
+      margin: 10px 0;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .chat-bubble ul, .chat-bubble ol {
+      margin: 8px 0;
+      padding-left: 20px;
+    }
+
+    .chat-bubble li {
+      margin: 4px 0;
+    }
+
+    .chat-bubble h1, .chat-bubble h2, .chat-bubble h3 {
+      margin: 12px 0 8px;
+      font-weight: 600;
+    }
+
+    .chat-bubble h1 { font-size: 18px; }
+    .chat-bubble h2 { font-size: 16px; color: var(--accent); }
+    .chat-bubble h3 { font-size: 14px; }
+
+    .chat-input-container {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    .chat-input-wrapper {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .chat-input {
+      flex: 1;
+      padding: 14px 18px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: inherit;
+      resize: none;
+      max-height: 120px;
+      min-height: 48px;
+      line-height: 1.5;
+    }
+
+    .chat-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    .chat-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .chat-send-btn {
+      padding: 14px 24px;
+      background: linear-gradient(135deg, var(--accent), #00b894);
+      border: none;
+      border-radius: 12px;
+      color: var(--bg-primary);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+      font-size: 14px;
+      height: 48px;
+    }
+
+    .chat-send-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px var(--accent-dim);
+    }
+
+    .chat-send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .chat-typing {
+      display: flex;
+      gap: 5px;
+      padding: 14px 18px;
+      background: var(--bg-secondary);
+      border-radius: 16px;
+      width: fit-content;
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .chat-typing span {
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: typing 1.4s infinite;
+    }
+
+    .chat-typing span:nth-child(2) { animation-delay: 0.2s; }
+    .chat-typing span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes typing {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+      30% { transform: translateY(-8px); opacity: 1; }
+    }
+
+    .chat-welcome {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-secondary);
+    }
+
+    .chat-welcome-icon {
+      font-size: 56px;
+      margin-bottom: 16px;
+    }
+
+    .chat-welcome h3 {
+      font-size: 18px;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .chat-welcome p {
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    .chat-suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .chat-suggestion {
+      padding: 8px 14px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .chat-suggestion:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <div class="logo-icon">📈</div>
+        <h1>Stock<span>Desk</span></h1>
+      </div>
+      <div class="header-time" id="currentTime"></div>
+    </header>
+
+    <!-- Market Bar -->
+    <div class="market-bar" id="marketBar">
+      <div class="loading"><div class="spinner"></div></div>
+    </div>
+
+    <div class="main-grid">
+      <!-- Left Column - News -->
+      <div class="left-column">
+        <!-- News Card -->
+        <div class="card" style="flex: 1; display: flex; flex-direction: column; min-height: 0;">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="card-title-icon">📰</span>
+              Market News
+            </div>
+          </div>
+          <div class="card-body" style="flex: 1; overflow: hidden;">
+            <div class="news-list" id="newsList" style="max-height: 100%;">
+              <div class="loading"><div class="spinner"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Column - Portfolio & Research -->
+      <div class="center-column">
+        <!-- Portfolio Card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="card-title-icon">💼</span>
+              Portfolio
+            </div>
+            <div class="tabs">
+              <button class="tab active" data-tab="holdings">Holdings</button>
+              <button class="tab" data-tab="history">History</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="holdingsTab" class="tab-content">
+              <div class="portfolio-grid" id="holdingsGrid">
+                <div class="loading"><div class="spinner"></div></div>
+              </div>
+            </div>
+            <div id="historyTab" class="tab-content" style="display: none;">
+              <div class="trades-list" id="tradesList">
+                <div class="loading"><div class="spinner"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Research Card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="card-title-icon">🔍</span>
+              Stock Research
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="search-box">
+              <input type="text" id="researchTicker" placeholder="Enter ticker (e.g., AAPL)" onkeypress="if(event.key === 'Enter') searchStock()">
+              <button class="search-btn" onclick="searchStock()">Research</button>
+            </div>
+            <div id="researchLoading" class="loading" style="display: none;">
+              <div class="spinner"></div>
+            </div>
+            <div id="researchResult" class="research-result"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column - AI Chat -->
+      <div class="right-column">
+        <div class="card chat-card">
+          <div class="chat-header">
+            <div class="card-title">
+              <span class="card-title-icon">🤖</span>
+              Stock Desk AI
+            </div>
+            <button class="chat-reset-btn" onclick="resetChat()">
+              <span>🔄</span> New Chat
+            </button>
+          </div>
+          <div class="chat-messages" id="chatMessages">
+            <div class="chat-welcome">
+              <div class="chat-welcome-icon">💬</div>
+              <h3>Welcome to Stock Desk AI</h3>
+              <p>Ask me about stocks, market news, or get research insights!</p>
+              <div class="chat-suggestions">
+                <button class="chat-suggestion" onclick="sendSuggestion('What should I buy today?')">What should I buy?</button>
+                <button class="chat-suggestion" onclick="sendSuggestion('Show my portfolio summary')">My portfolio</button>
+                <button class="chat-suggestion" onclick="sendSuggestion('Research NVDA for me')">Research NVDA</button>
+                <button class="chat-suggestion" onclick="sendSuggestion('What\\'s moving the market today?')">Market movers</button>
+              </div>
+            </div>
+          </div>
+          <div class="chat-input-container">
+            <div class="chat-input-wrapper">
+              <textarea 
+                id="chatInput" 
+                class="chat-input" 
+                placeholder="Ask about stocks, trades, or market news..."
+                rows="1"
+                onkeydown="handleChatKeydown(event)"
+                oninput="autoResizeTextarea(this)"
+              ></textarea>
+              <button class="chat-send-btn" id="chatSendBtn" onclick="sendChatMessage()">Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API = '';
+
+    // Update time
+    function updateTime() {
+      const now = new Date();
+      document.getElementById('currentTime').textContent = now.toLocaleString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+    updateTime();
+    setInterval(updateTime, 1000);
+
+    // Toast notifications
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `toast ${type} show`;
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    // Tab switching
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        
+        const tabName = tab.dataset.tab;
+        document.getElementById('holdingsTab').style.display = tabName === 'holdings' ? 'block' : 'none';
+        document.getElementById('historyTab').style.display = tabName === 'history' ? 'block' : 'none';
+      });
+    });
+
+    // Trade action toggle
+    function setAction(action) {
+      document.getElementById('tradeAction').value = action;
+      document.querySelectorAll('.action-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.classList.contains(action)) btn.classList.add('active');
+      });
+    }
+
+    // Load market sentiment
+    async function loadMarketBar() {
+      try {
+        const res = await fetch(`${API}/api/market-sentiment`);
+        const data = await res.json();
+        
+        document.getElementById('marketBar').innerHTML = data.indices.map(idx => `
+          <div class="index-chip">
+            <div>
+              <div class="index-name">${idx.name}</div>
+              <div class="index-price">$${idx.price.toFixed(2)}</div>
+            </div>
+            <div class="index-change ${idx.percentChange >= 0 ? 'positive' : 'negative'}">
+              ${idx.percentChange >= 0 ? '+' : ''}${idx.percentChange.toFixed(2)}%
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        document.getElementById('marketBar').innerHTML = '<div class="empty-state"><p>Could not load market data</p></div>';
+      }
+    }
+
+    // Load portfolio
+    async function loadPortfolio() {
+      try {
+        const res = await fetch(`${API}/api/portfolio`);
+        const data = await res.json();
+        
+        if (data.holdings.length === 0) {
+          document.getElementById('holdingsGrid').innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">📊</div>
+              <p>No holdings yet. Record your first trade!</p>
+            </div>
+          `;
+        } else {
+          document.getElementById('holdingsGrid').innerHTML = data.holdings.map(h => `
+            <div class="holding-row">
+              <div>
+                <div class="holding-ticker">${h.ticker}</div>
+                <div class="holding-shares">${h.shares} shares</div>
+              </div>
+              <div class="holding-avg">Avg $${h.avgPrice.toFixed(2)}</div>
+              <div class="holding-value">$${h.costBasis.toFixed(2)}</div>
+            </div>
+          `).join('');
+        }
+      } catch (err) {
+        document.getElementById('holdingsGrid').innerHTML = '<div class="empty-state"><p>Error loading portfolio</p></div>';
+      }
+    }
+
+    // Load trades
+    async function loadTrades() {
+      try {
+        const res = await fetch(`${API}/api/trades`);
+        const data = await res.json();
+        
+        if (data.trades.length === 0) {
+          document.getElementById('tradesList').innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">📝</div>
+              <p>No trades recorded yet</p>
+            </div>
+          `;
+        } else {
+          document.getElementById('tradesList').innerHTML = data.trades.map(t => `
+            <div class="trade-item">
+              <span class="trade-action ${t.action}">${t.action}</span>
+              <div class="trade-info">
+                <div class="trade-ticker">${t.ticker}</div>
+                <div class="trade-details">${t.quantity} @ $${t.pricePerShare.toFixed(2)}</div>
+              </div>
+              <div>
+                <div class="trade-value">$${t.totalValue.toFixed(2)}</div>
+                <div class="trade-date">${new Date(t.timestamp).toLocaleDateString()}</div>
+              </div>
+              <button class="delete-btn" onclick="deleteTrade('${t.id}')" title="Delete">🗑️</button>
+            </div>
+          `).join('');
+        }
+      } catch (err) {
+        document.getElementById('tradesList').innerHTML = '<div class="empty-state"><p>Error loading trades</p></div>';
+      }
+    }
+
+    // Submit trade
+    async function submitTrade(e) {
+      e.preventDefault();
+      
+      const trade = {
+        ticker: document.getElementById('tradeTicker').value,
+        action: document.getElementById('tradeAction').value,
+        quantity: parseFloat(document.getElementById('tradeQty').value),
+        pricePerShare: parseFloat(document.getElementById('tradePrice').value),
+        notes: document.getElementById('tradeNotes').value || undefined
+      };
+
+      try {
+        const res = await fetch(`${API}/api/trades`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(trade)
+        });
+        
+        if (res.ok) {
+          showToast(`Recorded ${trade.action} of ${trade.quantity} ${trade.ticker}`);
+          document.getElementById('tradeForm').reset();
+          setAction('buy');
+          loadPortfolio();
+          loadTrades();
+        } else {
+          throw new Error('Failed to record trade');
+        }
+      } catch (err) {
+        showToast('Error recording trade', 'error');
+      }
+    }
+
+    // Delete trade
+    async function deleteTrade(id) {
+      if (!confirm('Delete this trade?')) return;
+      
+      try {
+        const res = await fetch(`${API}/api/trades/${id}`, { method: 'DELETE' });
+        if (res.ok) {
+          showToast('Trade deleted');
+          loadPortfolio();
+          loadTrades();
+        }
+      } catch (err) {
+        showToast('Error deleting trade', 'error');
+      }
+    }
+
+    // Load news
+    async function loadNews() {
+      try {
+        const res = await fetch(`${API}/api/news/market?category=general`);
+        const data = await res.json();
+        
+        document.getElementById('newsList').innerHTML = data.articles.slice(0, 8).map(a => `
+          <a href="${a.url}" target="_blank" class="news-item">
+            <div class="news-headline">${a.headline}</div>
+            <div class="news-meta">
+              <span class="news-source">${a.source}</span>
+              <span>${new Date(a.datetime).toLocaleDateString()}</span>
+            </div>
+          </a>
+        `).join('');
+      } catch (err) {
+        document.getElementById('newsList').innerHTML = '<div class="empty-state"><p>Could not load news</p></div>';
+      }
+    }
+
+    // Research stock
+    async function searchStock() {
+      const ticker = document.getElementById('researchTicker').value.trim();
+      if (!ticker) return;
+      
+      document.getElementById('researchLoading').style.display = 'flex';
+      document.getElementById('researchResult').classList.remove('active');
+      
+      try {
+        const res = await fetch(`${API}/api/research?ticker=${ticker}`);
+        const data = await res.json();
+        
+        if (data.error) throw new Error(data.error);
+        
+        const sentimentClass = data.sentiment.label.toLowerCase().includes('bullish') ? 'bullish' : 
+                              data.sentiment.label.toLowerCase().includes('bearish') ? 'bearish' : 'neutral';
+        
+        const rec = data.recommendations[0] || { strongBuy: 0, buy: 0, hold: 0, sell: 0, strongSell: 0 };
+        
+        document.getElementById('researchResult').innerHTML = `
+          <div class="company-header">
+            <div>
+              <div class="company-name">${data.company.name}</div>
+              <div class="company-industry">${data.company.industry || ''} • ${data.company.marketCap}</div>
+            </div>
+            <div class="company-price">
+              <div class="price-current">$${data.quote.price.toFixed(2)}</div>
+              <div class="price-change ${data.quote.percentChange >= 0 ? 'positive' : 'negative'}">
+                ${data.quote.percentChange >= 0 ? '+' : ''}${data.quote.change.toFixed(2)} (${data.quote.percentChange.toFixed(2)}%)
+              </div>
+            </div>
+          </div>
+          
+          <div class="sentiment-badge ${sentimentClass}">
+            ${sentimentClass === 'bullish' ? '📈' : sentimentClass === 'bearish' ? '📉' : '➡️'}
+            Analyst Sentiment: ${data.sentiment.label}
+          </div>
+          
+          <div class="rec-grid">
+            <div class="rec-item strong-buy">
+              <div class="rec-label">Strong Buy</div>
+              <div class="rec-value">${rec.strongBuy}</div>
+            </div>
+            <div class="rec-item buy">
+              <div class="rec-label">Buy</div>
+              <div class="rec-value">${rec.buy}</div>
+            </div>
+            <div class="rec-item hold">
+              <div class="rec-label">Hold</div>
+              <div class="rec-value">${rec.hold}</div>
+            </div>
+            <div class="rec-item sell">
+              <div class="rec-label">Sell</div>
+              <div class="rec-value">${rec.sell}</div>
+            </div>
+            <div class="rec-item strong-sell">
+              <div class="rec-label">Strong Sell</div>
+              <div class="rec-value">${rec.strongSell}</div>
+            </div>
+          </div>
+          
+          ${data.news.length > 0 ? `
+            <h4 style="margin: 16px 0 12px; font-size: 13px; color: var(--text-secondary);">Recent News</h4>
+            ${data.news.map(n => `
+              <div style="padding: 10px 0; border-bottom: 1px solid var(--border);">
+                <div style="font-size: 13px; margin-bottom: 4px;">${n.headline}</div>
+                <div style="font-size: 11px; color: var(--text-muted);">${n.source} • ${new Date(n.datetime).toLocaleDateString()}</div>
+              </div>
+            `).join('')}
+          ` : ''}
+        `;
+        
+        document.getElementById('researchResult').classList.add('active');
+      } catch (err) {
+        document.getElementById('researchResult').innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">❌</div>
+            <p>Could not find data for "${ticker}"</p>
+          </div>
+        `;
+        document.getElementById('researchResult').classList.add('active');
+      }
+      
+      document.getElementById('researchLoading').style.display = 'none';
+    }
+
+    // ============ Chat Functions ============
+    let chatSessionId = 'session-' + Date.now();
+
+    function resetChat() {
+      chatSessionId = 'session-' + Date.now();
+      document.getElementById('chatMessages').innerHTML = `
+        <div class="chat-welcome">
+          <div class="chat-welcome-icon">💬</div>
+          <h3>Welcome to Stock Desk AI</h3>
+          <p>Ask me about stocks, market news, or get research insights!</p>
+          <div class="chat-suggestions">
+            <button class="chat-suggestion" onclick="sendSuggestion('What should I buy today?')">What should I buy?</button>
+            <button class="chat-suggestion" onclick="sendSuggestion('Show my portfolio summary')">My portfolio</button>
+            <button class="chat-suggestion" onclick="sendSuggestion('Research NVDA for me')">Research NVDA</button>
+            <button class="chat-suggestion" onclick="sendSuggestion('What\\'s moving the market today?')">Market movers</button>
+          </div>
+        </div>
+      `;
+      fetch(`${API}/api/chat/reset?sessionId=${chatSessionId}`, { method: 'POST' }).catch(() => {});
+      showToast('Started new conversation');
+    }
+
+    function sendSuggestion(text) {
+      document.getElementById('chatInput').value = text;
+      sendChatMessage();
+    }
+
+    function autoResizeTextarea(textarea) {
+      textarea.style.height = 'auto';
+      textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+    }
+
+    function handleChatKeydown(event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendChatMessage();
+      }
+    }
+
+    function addMessageToChat(role, content) {
+      const messagesDiv = document.getElementById('chatMessages');
+      
+      // Remove welcome screen if present
+      const welcome = messagesDiv.querySelector('.chat-welcome');
+      if (welcome) welcome.remove();
+
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `chat-message ${role}`;
+      
+      const avatar = document.createElement('div');
+      avatar.className = 'chat-avatar';
+      avatar.textContent = role === 'user' ? '👤' : '🤖';
+      
+      const bubble = document.createElement('div');
+      bubble.className = 'chat-bubble';
+      
+      // Simple markdown rendering
+      let html = content
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/^### (.*$)/gm, '<h3>$1</h3>')
+        .replace(/^## (.*$)/gm, '<h2>$1</h2>')
+        .replace(/^# (.*$)/gm, '<h1>$1</h1>')
+        .replace(/^- (.*$)/gm, '<li>$1</li>')
+        .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+        .replace(/\n\n/g, '</p><p>')
+        .replace(/\n/g, '<br>');
+      
+      bubble.innerHTML = `<p>${html}</p>`;
+      
+      messageDiv.appendChild(avatar);
+      messageDiv.appendChild(bubble);
+      messagesDiv.appendChild(messageDiv);
+      
+      // Scroll to bottom
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      
+      return messageDiv;
+    }
+
+    function showTypingIndicator() {
+      const messagesDiv = document.getElementById('chatMessages');
+      const welcome = messagesDiv.querySelector('.chat-welcome');
+      if (welcome) welcome.remove();
+
+      const typingDiv = document.createElement('div');
+      typingDiv.className = 'chat-message assistant';
+      typingDiv.id = 'typingIndicator';
+      
+      const avatar = document.createElement('div');
+      avatar.className = 'chat-avatar';
+      avatar.textContent = '🤖';
+      
+      const typing = document.createElement('div');
+      typing.className = 'chat-typing';
+      typing.innerHTML = '<span></span><span></span><span></span>';
+      
+      typingDiv.appendChild(avatar);
+      typingDiv.appendChild(typing);
+      messagesDiv.appendChild(typingDiv);
+      
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function removeTypingIndicator() {
+      const indicator = document.getElementById('typingIndicator');
+      if (indicator) indicator.remove();
+    }
+
+    async function sendChatMessage() {
+      const input = document.getElementById('chatInput');
+      const sendBtn = document.getElementById('chatSendBtn');
+      const message = input.value.trim();
+      
+      if (!message) return;
+      
+      // Disable input while processing
+      input.disabled = true;
+      sendBtn.disabled = true;
+      
+      // Add user message
+      addMessageToChat('user', message);
+      
+      // Clear input
+      input.value = '';
+      input.style.height = 'auto';
+      
+      // Show typing indicator
+      showTypingIndicator();
+      
+      try {
+        const response = await fetch(`${API}/api/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message,
+            sessionId: chatSessionId
+          })
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(data.error || 'Failed to get response');
+        }
+        
+        removeTypingIndicator();
+        addMessageToChat('assistant', data.response);
+        
+        // Refresh data if agent might have updated it
+        const lowerMsg = message.toLowerCase();
+        if (lowerMsg.includes('trade') || lowerMsg.includes('buy') || lowerMsg.includes('sell') || lowerMsg.includes('portfolio')) {
+          setTimeout(() => {
+            loadPortfolio();
+            loadTrades();
+          }, 500);
+        }
+        
+      } catch (err) {
+        removeTypingIndicator();
+        addMessageToChat('assistant', `Sorry, I encountered an error: ${err.message}. Please try again.`);
+        showToast('Chat error', 'error');
+      } finally {
+        input.disabled = false;
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+
+    // Initialize
+    loadMarketBar();
+    loadPortfolio();
+    loadTrades();
+    loadNews();
+  </script>
+</body>
+</html>
+
