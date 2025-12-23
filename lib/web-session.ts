@@ -17,7 +17,7 @@ async function getOrCreateSession(sessionId: string): Promise<ZypherAgent> {
 export async function processMessage(
   message: string,
   sessionId: string = "default"
-): Promise<string> {
+): Promise<{ response: string; toolsUsed: string[] }> {
   const agent = await getOrCreateSession(sessionId);
   
   const taskObservable = agent.runTask(message, MODEL_ID);
@@ -38,28 +38,48 @@ export async function processMessage(
   // Wait for completion
   await agent.wait();
   
+  // Check agent messages for tool calls
+  const toolsUsed = new Set<string>();
+  const messages = agent.messages;
+  
+  if (messages && messages.length > 0) {
+    // Check all messages for tool usage
+    for (const msg of messages) {
+      // deno-lint-ignore no-explicit-any
+      const content = (msg as any).content;
+      if (Array.isArray(content)) {
+        for (const block of content) {
+          if (block.type === "tool_use") {
+            const toolName = block.name || block.tool_name;
+            if (toolName) {
+              toolsUsed.add(toolName);
+            }
+          }
+        }
+      }
+    }
+  }
+  
   // Join all text parts
   const responseText = textParts.join("");
   
   // If no streaming text, try to get from messages
-  if (!responseText) {
-    const messages = agent.messages;
-    if (messages && messages.length > 0) {
-      const lastMessage = messages[messages.length - 1];
-      // deno-lint-ignore no-explicit-any
-      const content = (lastMessage as any).content;
-      if (Array.isArray(content)) {
-        const texts = content
-          .filter((block: { type: string }) => block.type === "text")
-          .map((block: { text: string }) => block.text)
-          .filter(Boolean);
-        return texts.join("\n") || "Request processed.";
-      }
+  if (!responseText && messages && messages.length > 0) {
+    const lastMessage = messages[messages.length - 1];
+    // deno-lint-ignore no-explicit-any
+    const content = (lastMessage as any).content;
+    if (Array.isArray(content)) {
+      const texts = content
+        .filter((block: { type: string }) => block.type === "text")
+        .map((block: { text: string }) => block.text)
+        .filter(Boolean);
+      const finalText = texts.join("\n") || "Request processed.";
+      return { response: finalText, toolsUsed: Array.from(toolsUsed) };
     }
-    return "Request processed.";
+    return { response: "Request processed.", toolsUsed: Array.from(toolsUsed) };
   }
   
-  return responseText;
+  return { response: responseText, toolsUsed: Array.from(toolsUsed) };
 }
 
 export function resetSession(sessionId: string = "default"): void {

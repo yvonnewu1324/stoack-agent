@@ -1633,9 +1633,12 @@
         removeTypingIndicator();
         addMessageToChat('assistant', data.response);
         
-        // Refresh data if agent might have updated it
-        const lowerMsg = message.toLowerCase();
-        if (lowerMsg.includes('trade') || lowerMsg.includes('buy') || lowerMsg.includes('sell') || lowerMsg.includes('portfolio')) {
+        // Refresh data only if trade-modifying tools were used
+        const modifyingTools = ['trade_add', 'trade_delete'];
+        const toolsUsed = data.toolsUsed || [];
+        const usedModifyingTool = toolsUsed.some(tool => modifyingTools.includes(tool));
+        
+        if (usedModifyingTool) {
           setTimeout(() => {
             loadPortfolio();
             loadTrades();

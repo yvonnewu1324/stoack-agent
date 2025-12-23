@@ -407,8 +407,12 @@ async function handleChat(req: Request): Promise<Response> {
   }
 
   try {
-    const response = await processMessage(message, sessionId);
-    return jsonResponse({ response, sessionId });
+    const result = await processMessage(message, sessionId);
+    return jsonResponse({ 
+      response: result.response, 
+      sessionId,
+      toolsUsed: result.toolsUsed 
+    });
   } catch (err) {
     console.error("Chat error:", err);
     return jsonError(
